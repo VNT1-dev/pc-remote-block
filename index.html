@@ -7,12 +7,12 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>PC Remote Block</title>
   <style>
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif; }
     body {
       margin: 0;
       min-height: 100vh;
-      background: #0e1117;
-      color: #f0f6fc;
+      background: radial-gradient(circle at top, #1e293b 0%, #090c12 65%);
+      color: #f8fafc;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -20,75 +20,129 @@
     }
     .card {
       width: 100%;
-      max-width: 400px;
-      background: #161b22;
-      border: 1px solid #30363d;
-      border-radius: 20px;
+      max-width: 410px;
+      background: rgba(20, 26, 38, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 24px;
       padding: 24px;
-      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(12px);
     }
-    h1 { margin: 0 0 6px; font-size: 22px; }
-    .sub { color: #8b949e; font-size: 13px; margin-bottom: 20px; }
-    .box {
-      background: #0e1117;
-      border: 1px solid #252a34;
-      border-radius: 14px;
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .icon-badge {
+      width: 42px; height: 42px; border-radius: 14px;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      display: grid; place-items: center; font-weight: 800; font-size: 16px;
+      box-shadow: 0 8px 20px rgba(59, 130, 246, 0.35);
+    }
+    h1 { margin: 0; font-size: 20px; letter-spacing: -0.3px; }
+    .sub { color: #94a3b8; font-size: 12px; margin-top: 2px; }
+
+    .status-panel {
+      background: rgba(11, 15, 23, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 18px;
       padding: 16px;
       margin-bottom: 14px;
     }
-    .badge {
+    .pill {
       display: inline-flex;
       align-items: center;
       gap: 8px;
       font-weight: 700;
-      font-size: 15px;
+      font-size: 14px;
       padding: 6px 12px;
       border-radius: 999px;
     }
-    .online { background: rgba(63, 185, 80, 0.15); color: #3fb950; }
-    .offline { background: rgba(248, 81, 73, 0.15); color: #f85149; }
-    .dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
-    .meta { margin-top: 10px; font-size: 13px; color: #cbd5e1; line-height: 1.5; }
-    .phone-ping { font-size: 12px; color: #8b949e; margin-bottom: 18px; text-align: center; }
+    .online { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+    .offline { background: rgba(239, 68, 68, 0.16); color: #f87171; }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+    }
+    .meta {
+      margin-top: 12px;
+      font-size: 13px;
+      color: #cbd5e1;
+      line-height: 1.55;
+    }
+    .phone-bar {
+      font-size: 12px;
+      color: #94a3b8;
+      background: rgba(30, 41, 59, 0.5);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 18px;
+      text-align: center;
+    }
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
     button {
       width: 100%;
       border: 0;
-      border-radius: 14px;
-      padding: 16px;
-      font-size: 17px;
+      border-radius: 16px;
+      padding: 15px 18px;
+      font-size: 16px;
       font-weight: 700;
       cursor: pointer;
-      background: #da3633;
-      color: #fff;
-      transition: transform 0.08s ease, opacity 0.2s ease;
+      transition: transform 0.08s ease, opacity 0.2s ease, box-shadow 0.2s ease;
     }
     button:active { transform: scale(0.98); }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-lock {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #0b0e14;
+      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.25);
+    }
+    .btn-shutdown {
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      color: #ffffff;
+      box-shadow: 0 8px 24px rgba(239, 68, 68, 0.28);
+    }
     .feedback {
-      margin-top: 14px;
-      min-height: 20px;
+      margin-top: 16px;
+      min-height: 22px;
       font-size: 13px;
       color: #93c5fd;
       text-align: center;
+      line-height: 1.4;
     }
   </style>
 </head>
 <body>
   <div class="card">
-    <h1>Controllo PC</h1>
-    <div class="sub" id="deviceLabel">Dispositivo: --</div>
+    <div class="header">
+      <div class="icon-badge">PC</div>
+      <div>
+        <h1>Controllo PC</h1>
+        <div class="sub" id="deviceLabel">Dispositivo: --</div>
+      </div>
+    </div>
 
-    <div class="box">
-      <div id="statusBadge" class="badge offline">
+    <div class="status-panel">
+      <div id="statusBadge" class="pill offline">
         <span class="dot"></span>
-        <span id="statusText">Controllo...</span>
+        <span id="statusText">Controllo stato...</span>
       </div>
       <div class="meta" id="metaInfo">In attesa di dati dal PC...</div>
     </div>
 
-    <div class="phone-ping" id="phonePing">Stato telefono: invio segnale...</div>
+    <div class="phone-bar" id="phonePing">Connessione iPhone in corso...</div>
 
-    <button id="lockBtn" onclick="sendLockCommand()">Blocca PC ora</button>
+    <div class="actions">
+      <button id="lockBtn" class="btn-lock" onclick="sendCommand('lock')">Blocca PC</button>
+      <button id="shutdownBtn" class="btn-shutdown" onclick="confirmAndShutdown()">Spegni PC</button>
+    </div>
+
     <div class="feedback" id="feedback"></div>
   </div>
 
@@ -111,9 +165,9 @@
           })
         });
         document.getElementById("phonePing").textContent =
-          "Telefono collegato • ultimo invio alle " + new Date().toLocaleTimeString("it-IT");
-      } catch (err) {
-        document.getElementById("phonePing").textContent = "Errore invio segnale telefono";
+          "iPhone collegato • ultimo invio " + new Date().toLocaleTimeString("it-IT");
+      } catch (_) {
+        document.getElementById("phonePing").textContent = "Impossibile inviare segnale iPhone";
       }
     }
 
@@ -127,7 +181,7 @@
         const metaInfo = document.getElementById("metaInfo");
 
         if (!data || !data.lastSeen) {
-          badge.className = "badge offline";
+          badge.className = "pill offline";
           statusText.textContent = "Mai visto / Offline";
           metaInfo.textContent = "Nessun segnale ricevuto da Firebase.";
           return;
@@ -139,10 +193,10 @@
         const secAgo = Math.max(0, Math.floor(diffMs / 1000));
 
         if (isOnline) {
-          badge.className = "badge online";
+          badge.className = "pill online";
           statusText.textContent = "PC Online";
         } else {
-          badge.className = "badge offline";
+          badge.className = "pill offline";
           statusText.textContent = "PC Offline / In pausa";
         }
 
@@ -155,14 +209,24 @@
       }
     }
 
-    async function sendLockCommand() {
-      const btn = document.getElementById("lockBtn");
+    function confirmAndShutdown() {
+      const ok = confirm("Confermi di voler spegnere il PC?");
+      if (ok) sendCommand("shutdown");
+    }
+
+    async function sendCommand(action) {
+      const lockBtn = document.getElementById("lockBtn");
+      const shutdownBtn = document.getElementById("shutdownBtn");
       const fb = document.getElementById("feedback");
-      btn.disabled = true;
-      fb.textContent = "Invio comando di blocco...";
+
+      lockBtn.disabled = true;
+      shutdownBtn.disabled = true;
+      fb.textContent = action === "shutdown"
+        ? "Invio comando di spegnimento..."
+        : "Invio comando di blocco...";
 
       const cmd = {
-        action: "lock",
+        action,
         status: "pending",
         requestId: Date.now()
       };
@@ -174,21 +238,24 @@
           body: JSON.stringify(cmd)
         });
 
-        fb.textContent = "Comando inviato! In attesa che il PC lo esegua...";
+        fb.textContent = "Comando inviato! In attesa di esecuzione...";
 
         for (let i = 0; i < 15; i++) {
           await new Promise(r => setTimeout(r, 1000));
           const r = await fetch(`${FIREBASE_DB_URL}/devices/${DEVICE_ID}/command.json`);
           const c = await r.json();
           if (c && c.requestId === cmd.requestId && c.status === "executed") {
-            fb.textContent = "PC bloccato correttamente!";
+            fb.textContent = action === "shutdown"
+              ? "Comando ricevuto: il PC si sta spegnendo!"
+              : "PC bloccato correttamente!";
             break;
           }
         }
       } catch (err) {
         fb.textContent = "Errore invio comando: " + err.message;
       } finally {
-        btn.disabled = false;
+        lockBtn.disabled = false;
+        shutdownBtn.disabled = false;
       }
     }
 
