@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>PC Remote Block</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #0e1117;
+      color: #f0f6fc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 400px;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+    }
+    h1 { margin: 0 0 6px; font-size: 22px; }
+    .sub { color: #8b949e; font-size: 13px; margin-bottom: 20px; }
+    .box {
+      background: #0e1117;
+      border: 1px solid #252a34;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 15px;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+    .online { background: rgba(63, 185, 80, 0.15); color: #3fb950; }
+    .offline { background: rgba(248, 81, 73, 0.15); color: #f85149; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+    .meta { margin-top: 10px; font-size: 13px; color: #cbd5e1; line-height: 1.5; }
+    .phone-ping { font-size: 12px; color: #8b949e; margin-bottom: 18px; text-align: center; }
+    button {
+      width: 100%;
+      border: 0;
+      border-radius: 14px;
+      padding: 16px;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      background: #da3633;
+      color: #fff;
+      transition: transform 0.08s ease, opacity 0.2s ease;
+    }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .feedback {
+      margin-top: 14px;
+      min-height: 20px;
+      font-size: 13px;
+      color: #93c5fd;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Controllo PC</h1>
+    <div class="sub" id="deviceLabel">Dispositivo: --</div>
+
+    <div class="box">
+      <div id="statusBadge" class="badge offline">
+        <span class="dot"></span>
+        <span id="statusText">Controllo...</span>
+      </div>
+      <div class="meta" id="metaInfo">In attesa di dati dal PC...</div>
+    </div>
+
+    <div class="phone-ping" id="phonePing">Stato telefono: invio segnale...</div>
+
+    <button id="lockBtn" onclick="sendLockCommand()">Blocca PC ora</button>
+    <div class="feedback" id="feedback"></div>
+  </div>
+
+  <script>
+    const FIREBASE_DB_URL = "https://pc-remote-block-default-rtdb.firebaseio.com";
+    const DEVICE_ID = "pc-frontone";
+    const ONLINE_THRESHOLD_MS = 45000;
+
+    document.getElementById("deviceLabel").textContent = `Dispositivo: ${DEVICE_ID}`;
+
+    async function sendPhoneHeartbeat() {
+      try {
+        await fetch(`${FIREBASE_DB_URL}/devices/${DEVICE_ID}/phone.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            connected: true,
+            lastSeen: Date.now(),
+            device: /iPhone/i.test(navigator.userAgent) ? "iPhone" : "Telefono"
+          })
+        });
+        document.getElementById("phonePing").textContent =
+          "Telefono collegato • ultimo invio alle " + new Date().toLocaleTimeString("it-IT");
+      } catch (err) {
+        document.getElementById("phonePing").textContent = "Errore invio segnale telefono";
+      }
+    }
+
+    async function refreshPcStatus() {
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/devices/${DEVICE_ID}/status.json`);
+        const data = await res.json();
+
+        const badge = document.getElementById("statusBadge");
+        const statusText = document.getElementById("statusText");
+        const metaInfo = document.getElementById("metaInfo");
+
+        if (!data || !data.lastSeen) {
+          badge.className = "badge offline";
+          statusText.textContent = "Mai visto / Offline";
+          metaInfo.textContent = "Nessun segnale ricevuto da Firebase.";
+          return;
+        }
+
+        const diffMs = Date.now() - data.lastSeen;
+        const isOnline = data.online && diffMs <= ONLINE_THRESHOLD_MS;
+        const lastSeenDate = new Date(data.lastSeen).toLocaleTimeString("it-IT");
+        const secAgo = Math.max(0, Math.floor(diffMs / 1000));
+
+        if (isOnline) {
+          badge.className = "badge online";
+          statusText.textContent = "PC Online";
+        } else {
+          badge.className = "badge offline";
+          statusText.textContent = "PC Offline / In pausa";
+        }
+
+        metaInfo.innerHTML = `
+          <strong>Host:</strong> ${data.hostname || "N/D"}<br>
+          <strong>Ultimo battito:</strong> ${lastSeenDate} (${secAgo}s fa)
+        `;
+      } catch (err) {
+        document.getElementById("feedback").textContent = "Errore lettura stato: " + err.message;
+      }
+    }
+
+    async function sendLockCommand() {
+      const btn = document.getElementById("lockBtn");
+      const fb = document.getElementById("feedback");
+      btn.disabled = true;
+      fb.textContent = "Invio comando di blocco...";
+
+      const cmd = {
+        action: "lock",
+        status: "pending",
+        requestId: Date.now()
+      };
+
+      try {
+        await fetch(`${FIREBASE_DB_URL}/devices/${DEVICE_ID}/command.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(cmd)
+        });
+
+        fb.textContent = "Comando inviato! In attesa che il PC lo esegua...";
+
+        for (let i = 0; i < 15; i++) {
+          await new Promise(r => setTimeout(r, 1000));
+          const r = await fetch(`${FIREBASE_DB_URL}/devices/${DEVICE_ID}/command.json`);
+          const c = await r.json();
+          if (c && c.requestId === cmd.requestId && c.status === "executed") {
+            fb.textContent = "PC bloccato correttamente!";
+            break;
+          }
+        }
+      } catch (err) {
+        fb.textContent = "Errore invio comando: " + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    sendPhoneHeartbeat();
+    setInterval(sendPhoneHeartbeat, 10000);
+    refreshPcStatus();
+    setInterval(refreshPcStatus, 4000);
+  </script>
+</body>
+</html>
